@@ -28,14 +28,16 @@ MODIFIED = "2026-12-31T00:00:00Z"
 # Where each part starts, by its first words. The book has no chapters; these
 # are only for finding your way in the table of contents.
 PARTS = [
-    ("Footprints in the snow", "Footprints in the Snow"),
     ("Long ago—might have been", "The Boy and the Dragon"),
     ("What the Boy had feared", "St. George Arrives"),
     ("“I’ve brought a friend to see you", "The Three of Them Talk"),
     ("Next morning the people began", "The Fight"),
     ("There were great doings", "The Banquet"),
-    ("“Here we are at your gate", "Home Again"),
 ]
+
+# Four words that call people by an old slur, left out of the text and, between
+# two pauses, out of the recording: seconds in the original file.
+LEFT_OUT = (2730.48, 2732.45)
 
 esc = lambda text: html.escape(text, quote=False)
 
@@ -86,7 +88,8 @@ flat = [s for part in parts for p in part["paragraphs"] for s in p]
 
 # --- When each sentence is said ------------------------------------------------
 
-heard = json.loads((HERE / "words.json").read_text())
+heard = [w for w in json.loads((HERE / "words.json").read_text())
+         if not LEFT_OUT[0] <= w[1] < LEFT_OUT[1]]
 levels = json.loads((HERE / "levels.json").read_text())
 STEP = 0.02
 length = len(levels) * STEP
@@ -140,7 +143,7 @@ def quietest(low: float, high: float) -> float:
     return middle * STEP
 
 
-cuts = [max(0.0, spans[0][0] - 0.25)]
+cuts = [max(0.0, spans[0][0] - 0.4)]
 for this, after in zip(spans, spans[1:]):
     cut = quietest(min(this[1], after[0]) - 0.3, max(this[1], after[0]) + 0.3)
     cuts.append(max(cut, cuts[-1] + 0.2))
@@ -163,11 +166,31 @@ if "--check" in sys.argv:
 
 # --- The book --------------------------------------------------------------------
 
+# Only the story: not the recording's own opening and closing words, which are
+# about the recording and are said in "About This Book" instead.
+opens, closes = cuts[0], cuts[-1]
+
+
+def at_new(seconds: float) -> float:
+    """Where a moment of the original recording is in the book's."""
+    gone = min(max(0.0, seconds - LEFT_OUT[0]), LEFT_OUT[1] - LEFT_OUT[0])
+    return seconds - opens - gone
+
+
+cuts = [at_new(cut) for cut in cuts]
 audio = OUT.parent / "reading.m4a"
 subprocess.run(
-    ["ffmpeg", "-v", "error", "-y", "-i", str(recording()), "-map", "0:a", "-map_metadata", "-1",
-     "-ac", "1", "-c:a", "aac", "-b:a", "48k", "-movflags", "+faststart", "-fflags", "+bitexact",
+    ["ffmpeg", "-v", "error", "-y", "-i", str(recording()), "-filter_complex",
+     f"[0:a]atrim={opens:.3f}:{LEFT_OUT[0]},asetpts=PTS-STARTPTS[a];"
+     f"[0:a]atrim={LEFT_OUT[1]}:{closes:.3f},asetpts=PTS-STARTPTS[b];[a][b]concat=n=2:v=0:a=1[out]",
+     "-map", "[out]", "-map_metadata", "-1", "-map_chapters", "-1", "-ac", "1", "-c:a", "aac", "-b:a", "48k",
+     "-movflags", "+faststart", "-fflags", "+bitexact", "-flags:a", "+bitexact",
      "-metadata", f"title={TITLE}", "-metadata", f"artist={READER}", str(audio)], check=True)
+made = float(subprocess.run(
+    ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(audio)],
+    check=True, capture_output=True, text=True).stdout)
+print(f"reading: {made:.2f} s, timed to {cuts[-1]:.2f} s")
+assert abs(made - cuts[-1]) < 0.3
 
 CSS = """body { font-family: serif; line-height: 1.5; margin: 1em; }
 h1 { font-size: 1.7em; line-height: 1.2; text-align: center; margin: 1.5em 0 0.3em; }
