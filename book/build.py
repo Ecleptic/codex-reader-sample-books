@@ -77,8 +77,10 @@ parts: list[dict] = []
 for paragraph in story:
     bare = paragraph.replace("*", "")
     if len(parts) < len(PARTS) and bare.startswith(PARTS[len(parts)][0]):
-        parts.append({"title": PARTS[len(parts)][1], "paragraphs": []})
+        parts.append({"title": PARTS[len(parts)][1], "paragraphs": [], "verse": set()})
     parts[-1]["paragraphs"].append(sentences(paragraph))
+    if paragraph.startswith("|"):
+        parts[-1]["verse"].add(len(parts[-1]["paragraphs"]) - 1)
 assert len(parts) == len(PARTS), [part["title"] for part in parts]
 flat = [s for part in parts for p in part["paragraphs"] for s in p]
 
@@ -217,15 +219,14 @@ for index, part in enumerate(parts, 1):
     else:
         body.append(f"<h2>{esc(part['title'])}</h2>")
     begin = cuts[number]
-    for paragraph in part["paragraphs"]:
-        verse = paragraph[0].startswith("“Then St. George: ee")
+    for at, paragraph in enumerate(part["paragraphs"]):
         spans_out = []
         for sentence in paragraph:
             spans_out.append(f'<span id="s{number + 1}">{words(sentence)}</span>')
             pars.append(f'<par id="p{number + 1}"><text src="{name}.xhtml#s{number + 1}"/>'
                         f'<audio src="reading.m4a" clipBegin="{cuts[number]:.3f}s" clipEnd="{cuts[number + 1]:.3f}s"/></par>')
             number += 1
-        body.append(('<p class="verse">' if verse else "<p>") + " ".join(spans_out) + "</p>")
+        body.append(('<p class="verse">' if at in part["verse"] else "<p>") + " ".join(spans_out) + "</p>")
     files[f"{name}.xhtml"] = page(part["title"], "\n".join(body)).encode()
     files[f"{name}.smil"] = (
         '<?xml version="1.0" encoding="UTF-8"?>\n<smil xmlns="http://www.w3.org/ns/SMIL" '

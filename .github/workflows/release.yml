@@ -1,0 +1,43 @@
+# Builds the book and, from Run workflow with a version, publishes it as that
+# release. A published file never changes: the app knows its exact size and
+# checksum, so a new edition gets a new version.
+name: release
+on:
+  push:
+    paths: [book/**, .github/workflows/release.yml]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release to publish, like v1 (empty: only build)"
+        default: ""
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg epubcheck
+      - run: python book/build.py
+      - name: Check it is a sound EPUB
+        run: epubcheck build/the-reluctant-dragon.epub
+      - run: |
+          ls -l build/the-reluctant-dragon.epub
+          md5sum build/the-reluctant-dragon.epub
+      - uses: actions/upload-artifact@v4
+        with:
+          name: the-reluctant-dragon
+          path: build/the-reluctant-dragon.epub
+      - name: Publish
+        if: inputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          gh release create "$VERSION" build/the-reluctant-dragon.epub \
+            --title "The Reluctant Dragon" --target "$GITHUB_SHA" \
+            --notes "Kenneth Grahame's story, read by Mark F. Smith for LibriVox. An EPUB 3 readaloud: the words light up as they are read."
