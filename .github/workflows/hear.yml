@@ -1,0 +1,27 @@
+# Hears the recording once, with a time for every word, and saves it as
+# book/words.json. Only needed again for another recording.
+name: hear
+on:
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/hear.yml, book/hear.py]
+permissions:
+  contents: write
+jobs:
+  hear:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install faster-whisper==1.2.1
+      - run: python book/hear.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add book/words.json book/levels.json
+          git commit -m "The recording's words and their times"
+          git pull --rebase
+          git push
