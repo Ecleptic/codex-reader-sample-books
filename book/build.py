@@ -206,12 +206,12 @@ p { margin: 0 0 0.8em; }
 """
 
 
-def page(title: str, body: str, kind: str = "bodymatter") -> str:
+def page(title: str, body: str, kind: str = "bodymatter", ident: str = "page") -> str:
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="en-GB" xml:lang="en-GB">
 <head><meta charset="utf-8"/><title>{esc(title)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head>
-<body epub:type="{kind}">
+<body epub:type="{kind}" id="{ident}">
 {body}
 </body>
 </html>
@@ -250,11 +250,11 @@ for index, part in enumerate(parts, 1):
                         f'<audio src="reading.m4a" clipBegin="{cuts[number]:.3f}s" clipEnd="{cuts[number + 1]:.3f}s"/></par>')
             number += 1
         body.append(('<p class="verse">' if at in part["verse"] else "<p>") + " ".join(spans_out) + "</p>")
-    files[f"{name}.xhtml"] = page(part["title"], "\n".join(body)).encode()
+    files[f"{name}.xhtml"] = page(part["title"], "\n".join(body), ident=f"body{index}").encode()
     files[f"{name}.smil"] = (
         '<?xml version="1.0" encoding="UTF-8"?>\n<smil xmlns="http://www.w3.org/ns/SMIL" '
         'xmlns:epub="http://www.idpf.org/2007/ops" version="3.0"><body>\n'
-        f'<seq id="seq{index}">\n'
+        f'<seq id="seq{index}" epub:textref="{name}.xhtml#body{index}">\n'
         + "\n".join(pars) + "\n</seq>\n</body></smil>\n").encode()
     durations.append(cuts[number] - begin)
     items.append(f'<item id="{name}" href="{name}.xhtml" media-type="application/xhtml+xml" media-overlay="{name}-audio"/>'
