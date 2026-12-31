@@ -28,10 +28,6 @@ jobs:
       - run: |
           ls -l build/the-reluctant-dragon.epub
           md5sum build/the-reluctant-dragon.epub
-      - uses: actions/upload-artifact@v4
-        with:
-          name: the-reluctant-dragon
-          path: build/the-reluctant-dragon.epub
       - name: Publish
         if: inputs.version != ''
         env:
