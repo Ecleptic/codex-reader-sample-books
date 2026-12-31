@@ -1,7 +1,7 @@
 # Codex Reader sample books
 
 **The Reluctant Dragon**, by Kenneth Grahame, as a readaloud: the words light
-up as they are read. Codex Reader offers it as its sample book, and any app
+up as they are read. Made as a sample book for Codex Reader, and any app
 that opens EPUB 3 books with media overlays can play it.
 
 Download it from [Releases](../../releases).
