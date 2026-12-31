@@ -11,5 +11,4 @@ Download it from [Releases](../../releases).
   transcription slips put right.
 - **Reading:** Mark F. Smith for [LibriVox](https://librivox.org), 2006, public
   domain ([the recording](https://archive.org/details/reluctant_dragon_librivox)).
-- **Cover and timings:** made for this book, and given to the public domain
-  too ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)).
+- **Cover and timings:** made for this book.
